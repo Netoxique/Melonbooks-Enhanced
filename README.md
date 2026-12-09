@@ -40,7 +40,7 @@ The script retains full backwards compatibility with all existing storage keys u
 | Key | Storage | Default | Purpose |
 |---|---|---|---|
 | `mb_column_adjuster_column_count` | `localStorage` | `12` | Search results column count |
-| `mb_column_adjuster_side_padding` | `localStorage` | `'16px'` | Search results page side padding |
+| `mb_column_adjuster_side_padding` | `localStorage` | `'8px'` | Search page padding on each side |
 | `melonbooksOrdersColumnCount` | `localStorage` | `5` | Order history products per row |
 | `melonbooksOrdersProductSpacingPx` | `localStorage` | `0` | Order history spacing between items |
 | `melonbooksOrdersDefaultPeriodApplied:<path>` | `sessionStorage` | `'3'` | Records 1-year filter auto-apply per session |

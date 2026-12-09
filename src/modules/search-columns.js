@@ -13,7 +13,7 @@ const STORAGE_KEYS = {
 
 const DEFAULTS = {
   columnCount: 12,
-  sidePadding: '16px',
+  sidePadding: '8px',
   maxThumbWidth: '180px'
 };
 
@@ -172,9 +172,11 @@ function buildCss(columnCount, sidePadding) {
     #container,
     .container_otherpage,
     .utBReFvXjp-wrap,
-    .utBReFvXjp-wrap_otherpage {
-        padding-left: 0 !important;
-        padding-right: 0 !important;
+    .utBReFvXjp-wrap_otherpage,
+    .utBReFvXjp-column-main,
+    .search-page,
+    .item-list {
+        padding-inline: 0 !important;
         box-sizing: border-box !important;
     }
 
@@ -185,18 +187,27 @@ function buildCss(columnCount, sidePadding) {
         flex: 0 0 0 !important;
     }
 
-    .utBReFvXjp-column-main,
-    #contents,
-    .search-page,
-    .item-list {
+    #contents {
         box-sizing: border-box !important;
-        padding-left: ${sidePadding} !important;
-        padding-right: ${sidePadding} !important;
+        padding-inline: ${sidePadding} !important;
+    }
+
+    .search-detail .search-page {
+        padding-bottom: 8px !important;
+    }
+
+    .search-result .search-results_item-area {
+        width: 100% !important;
+    }
+
+    .search-result .search-results_item-area .field-group {
+        padding-bottom: 6px !important;
     }
 
     .item-list > ul {
         display: grid !important;
         grid-template-columns: repeat(${columnCount}, minmax(0, 1fr)) !important;
+        gap: 6px 8px !important;
         width: 100% !important;
         max-width: none !important;
         padding: 0 !important;
@@ -209,6 +220,7 @@ function buildCss(columnCount, sidePadding) {
         max-width: none !important;
         min-width: 0 !important;
         margin: 0 !important;
+        padding: 0 0 2px !important;
         box-sizing: border-box !important;
         display: flex !important;
         flex-direction: column !important;
@@ -277,7 +289,7 @@ function openPanel() {
 
           <label class="mb-column-adjuster-field">
               <span>Side padding</span>
-              <input id="mb-column-adjuster-padding" type="text" value="${escapeHtml(currentPadding)}" placeholder="16px">
+              <input id="mb-column-adjuster-padding" type="text" value="${escapeHtml(currentPadding)}" placeholder="${DEFAULTS.sidePadding}">
           </label>
 
           <div id="mb-column-adjuster-help">

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Melonbooks - Enhancements
 // @namespace    https://github.com/Netoxique/Melonbooks-Enhanced
-// @version      1.5.0
+// @version      1.5.1
 // @description  Comprehensive enhancements for Melonbooks browsing, shopping, layout, and library management.
 // @author       Netoxique
 // @match        https://*.melonbooks.co.jp/*
@@ -27,7 +27,7 @@
   };
   __publicField(ScriptInfo, "name", "Melonbooks - Enhancements");
   __publicField(ScriptInfo, "namespace", "https://github.com/Netoxique/Melonbooks-Enhanced");
-  __publicField(ScriptInfo, "version", "1.5.0");
+  __publicField(ScriptInfo, "version", "1.5.1");
   __publicField(ScriptInfo, "description", "Comprehensive enhancements for Melonbooks browsing, shopping, layout, and library management.");
   __publicField(ScriptInfo, "author", "Netoxique");
 
@@ -1070,7 +1070,7 @@
   };
   var DEFAULTS = {
     columnCount: 12,
-    sidePadding: "16px",
+    sidePadding: "8px",
     maxThumbWidth: "180px"
   };
   var PANEL_ID = "mb-column-adjuster-panel";
@@ -1224,9 +1224,11 @@
     #container,
     .container_otherpage,
     .utBReFvXjp-wrap,
-    .utBReFvXjp-wrap_otherpage {
-        padding-left: 0 !important;
-        padding-right: 0 !important;
+    .utBReFvXjp-wrap_otherpage,
+    .utBReFvXjp-column-main,
+    .search-page,
+    .item-list {
+        padding-inline: 0 !important;
         box-sizing: border-box !important;
     }
 
@@ -1237,18 +1239,27 @@
         flex: 0 0 0 !important;
     }
 
-    .utBReFvXjp-column-main,
-    #contents,
-    .search-page,
-    .item-list {
+    #contents {
         box-sizing: border-box !important;
-        padding-left: ${sidePadding} !important;
-        padding-right: ${sidePadding} !important;
+        padding-inline: ${sidePadding} !important;
+    }
+
+    .search-detail .search-page {
+        padding-bottom: 8px !important;
+    }
+
+    .search-result .search-results_item-area {
+        width: 100% !important;
+    }
+
+    .search-result .search-results_item-area .field-group {
+        padding-bottom: 6px !important;
     }
 
     .item-list > ul {
         display: grid !important;
         grid-template-columns: repeat(${columnCount}, minmax(0, 1fr)) !important;
+        gap: 6px 8px !important;
         width: 100% !important;
         max-width: none !important;
         padding: 0 !important;
@@ -1261,6 +1272,7 @@
         max-width: none !important;
         min-width: 0 !important;
         margin: 0 !important;
+        padding: 0 0 2px !important;
         box-sizing: border-box !important;
         display: flex !important;
         flex-direction: column !important;
@@ -1324,7 +1336,7 @@
 
           <label class="mb-column-adjuster-field">
               <span>Side padding</span>
-              <input id="mb-column-adjuster-padding" type="text" value="${escapeHtml(currentPadding)}" placeholder="16px">
+              <input id="mb-column-adjuster-padding" type="text" value="${escapeHtml(currentPadding)}" placeholder="${DEFAULTS.sidePadding}">
           </label>
 
           <div id="mb-column-adjuster-help">
