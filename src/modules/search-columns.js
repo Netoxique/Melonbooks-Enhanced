@@ -20,6 +20,74 @@ const DEFAULTS = {
 const PANEL_ID = 'mb-column-adjuster-panel';
 const BUTTON_ID = 'mb-column-adjuster-button';
 
+const SEARCH_FILTER_CSS = `
+  #search_console .search__head {
+    padding-block: 5px;
+  }
+
+  #search_console .search__body {
+    gap: 6px;
+    padding: 6px 10px 8px;
+  }
+
+  #search_console .search-row {
+    gap: 6px;
+    padding-block-end: 6px;
+  }
+
+  #search_console .search-row__label {
+    padding-block-start: 2px;
+  }
+
+  #search_console .search-row__label::before {
+    height: 16px;
+  }
+
+  #search_console :is(.accordion__body, .check-section, .search-row__controls, .choice-group, .range) {
+    gap: 6px;
+  }
+
+  #search_console .accordion__header {
+    height: 36px;
+    padding-inline: 10px;
+  }
+
+  #search_console .accordion__body {
+    margin-block-start: 4px;
+  }
+
+  #search_console .check-section {
+    padding-block-end: 6px;
+  }
+
+  #search_console .check-section__list {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 156px), 1fr));
+    gap: 2px 6px;
+  }
+
+  #search_console .check {
+    width: auto;
+    min-height: 28px;
+    padding: 3px 4px;
+  }
+
+  #search_console :is(.choice, .textfield, .datefield, .search__submit) {
+    height: 32px;
+  }
+
+  #search_console .choice {
+    padding-inline: 10px;
+  }
+
+  #search_console .range {
+    flex-wrap: wrap;
+  }
+
+  #search_console .search__submit {
+    line-height: 32px;
+  }
+`;
+
 const UI_CSS = `
   #${BUTTON_ID} {
       position: fixed !important;
@@ -369,6 +437,7 @@ export const SearchColumnsModule = {
 
   init() {
     injectStyle('search-columns-ui', UI_CSS);
+    injectStyle('search-filter-spacing', SEARCH_FILTER_CSS);
     applyDynamicStyle();
 
     if (document.body) {

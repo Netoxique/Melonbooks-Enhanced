@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.5.2] - 2026-12-09
+
+### Changed
+- Compact the expanded search filters and fit more category choices per row on wide screens.
+
 ## [1.5.1] - 2026-12-09
 
 ### Changed
