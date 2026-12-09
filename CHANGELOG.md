@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.5.0] - 2026-12-09
+
+### Added
+- **Extended Search Results** adds a 500-product option and groups native search pages. The loaded count appears only when a page fails.
+
 ## [1.4.2] - 2026-12-09
 
 ### Fixed

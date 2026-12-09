@@ -1,6 +1,6 @@
 {
   "name": "melonbooks-enhancements",
-  "version": "1.4.2",
+  "version": "1.5.0",
   "description": "Comprehensive enhancements for Melonbooks browsing, shopping, layout, and library management.",
   "type": "module",
   "scripts": {

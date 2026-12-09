@@ -13,6 +13,7 @@ A unified, modular, high-performance userscript that consolidates standalone enh
 | **English Heading Translator** | Automatically translates Japanese section titles and headings across Melonbooks to English with reconciled terminology. | All Melonbooks pages |
 | **Product Info Layout** | Repositions product metadata tables below the cart action buttons and handles tag list expansion. | `/detail/*` |
 | **Search Columns Adjuster** | Customizes the search results product grid column count (2–12) and side padding with an in-page settings panel. | `/search/*` |
+| **Extended Search Results** | Adds a **500** option to the results-per-page menu. Combines up to five native pages per group and shows a loaded count and retry controls if a page fails. | `/search/search.php` |
 | **Force Listing Images** | Eagerly resolves and swaps lazy-loaded thumbnails across search and catalog listings. | Catalog / Search listings |
 | **Listing Hover & Badges** | Repositions age badges to the top-left and displays an overlay panel on hover containing titles, circles, authors, descriptions, and price tags. | Catalog / Search listings |
 | **Orders Grid & Infinite Scroll** | Expands order history to full width, provides column count (2–12) and spacing controls, defaults search range to 1 year, and seamlessly loads all order pages via infinite scroll. | `/mypage/history.php` |

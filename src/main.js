@@ -8,6 +8,7 @@ import { CartDuplicateWarningModule } from './modules/cart-duplicate-warning.js'
 import { HeadingTranslatorModule } from './modules/heading-translator.js';
 import { ProductInfoLayoutModule } from './modules/product-info-layout.js';
 import { SearchColumnsModule } from './modules/search-columns.js';
+import { ExtendedSearchResultsModule } from './modules/extended-search-results.js';
 import { ForceListingImagesModule } from './modules/force-listing-images.js';
 import { ListingHoverModule } from './modules/listing-hover.js';
 import { OrdersGridInfiniteScrollModule } from './modules/orders-grid-infinite-scroll.js';
@@ -25,6 +26,7 @@ const modules = [
   HeadingTranslatorModule,
   ProductInfoLayoutModule,
   SearchColumnsModule,
+  ExtendedSearchResultsModule,
   ForceListingImagesModule,
   ListingHoverModule,
   OrdersGridInfiniteScrollModule,

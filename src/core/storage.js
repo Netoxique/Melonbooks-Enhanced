@@ -12,6 +12,7 @@ const DEFAULT_SETTINGS = {
     'heading-translator': false,
     'product-info-layout': true,
     'search-columns': true,
+    'extended-search-results': true,
     'force-listing-images': true,
     'listing-hover': true,
     'orders-grid-infinite-scroll': true,

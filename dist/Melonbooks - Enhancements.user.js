@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Melonbooks - Enhancements
 // @namespace    https://github.com/Netoxique/Melonbooks-Enhanced
-// @version      1.4.2
+// @version      1.5.0
 // @description  Comprehensive enhancements for Melonbooks browsing, shopping, layout, and library management.
 // @author       Netoxique
 // @match        https://*.melonbooks.co.jp/*
@@ -27,7 +27,7 @@
   };
   __publicField(ScriptInfo, "name", "Melonbooks - Enhancements");
   __publicField(ScriptInfo, "namespace", "https://github.com/Netoxique/Melonbooks-Enhanced");
-  __publicField(ScriptInfo, "version", "1.4.2");
+  __publicField(ScriptInfo, "version", "1.5.0");
   __publicField(ScriptInfo, "description", "Comprehensive enhancements for Melonbooks browsing, shopping, layout, and library management.");
   __publicField(ScriptInfo, "author", "Netoxique");
 
@@ -94,6 +94,7 @@
       "heading-translator": false,
       "product-info-layout": true,
       "search-columns": true,
+      "extended-search-results": true,
       "force-listing-images": true,
       "listing-hover": true,
       "orders-grid-infinite-scroll": true,
@@ -1392,6 +1393,269 @@
       } else {
         observeElements("body", addControlButton, { once: true });
       }
+    }
+  };
+
+  // src/modules/extended-search-results.js
+  var MODULE_ID = "extended-search-results";
+  var NATIVE_LIMIT = 100;
+  var EXTENDED_LIMIT = 500;
+  var PAGES_PER_GROUP = EXTENDED_LIMIT / NATIVE_LIMIT;
+  var PAGE_SIZE_PARAM = "mb_page_size";
+  var REQUEST_DELAY = 350;
+  var QUERY_METADATA = /* @__PURE__ */ new Set(["o", "limit", "k_uid", "qid", "queryid"]);
+  function searchUrl(base, page, limit = NATIVE_LIMIT, extended = false) {
+    const url = new URL(base);
+    url.searchParams.set("pageno", String(page));
+    url.searchParams.set("disp_number", String(limit));
+    url.searchParams.delete(PAGE_SIZE_PARAM);
+    if (extended) url.searchParams.set(PAGE_SIZE_PARAM, String(EXTENDED_LIMIT));
+    url.hash = "";
+    return url.href;
+  }
+  function numeric(value) {
+    if (value == null || String(value).trim() === "") return null;
+    const number = Number(value);
+    return Number.isFinite(number) ? number : null;
+  }
+  function productId(item) {
+    return item.querySelector("[data-np-itemid]")?.getAttribute("data-np-itemid");
+  }
+  function readPage(doc) {
+    const root = doc.querySelector(".search-result .item-list");
+    const list = root?.querySelector(":scope > ul");
+    const items = Array.from(list?.children || []).filter((item) => item.tagName === "LI" && productId(item));
+    const query = root?.getAttribute("data-np-querystring");
+    const params = new URLSearchParams(query || "");
+    const signature = query && JSON.stringify(
+      [...params].filter(([key]) => !QUERY_METADATA.has(key)).map((pair) => JSON.stringify(pair)).sort()
+    );
+    const currentLink = doc.querySelector(".search-result .pagenavi .current");
+    const count = doc.querySelector(".search-result .count-result")?.textContent || "";
+    return {
+      list,
+      items,
+      signature,
+      total: Number.parseInt(count.replace(/\D/g, ""), 10),
+      visiblePage: numeric(currentLink?.getAttribute("title") || currentLink?.textContent),
+      hiddenPage: numeric(doc.querySelector('#form1 input[name="pageno"]')?.value),
+      offset: numeric(params.get("o")),
+      limit: numeric(params.get("limit"))
+    };
+  }
+  function pageMatches(info, page) {
+    if (info.visiblePage === page || info.offset === (page - 1) * NATIVE_LIMIT) return true;
+    return info.visiblePage === null && info.offset === null && info.hiddenPage === page;
+  }
+  function preservePageSize() {
+    const form = document.querySelector("#form1");
+    if (!form) return;
+    const limit = form.querySelector('input[name="disp_number"]');
+    if (limit) limit.value = String(NATIVE_LIMIT);
+    const page = form.querySelector('input[name="pageno"]');
+    if (page) page.value = "1";
+    let marker = form.querySelector(`input[name="${PAGE_SIZE_PARAM}"]`);
+    if (!marker) {
+      marker = document.createElement("input");
+      marker.type = "hidden";
+      marker.name = PAGE_SIZE_PARAM;
+      form.appendChild(marker);
+    }
+    marker.value = String(EXTENDED_LIMIT);
+  }
+  function searchBases(current) {
+    const normalized = document.querySelector('meta[property="og:url"]')?.content;
+    if (normalized) {
+      try {
+        const url = new URL(normalized, current);
+        if (url.origin === current.origin && url.pathname === current.pathname && searchUrl(url, 1) !== searchUrl(current, 1)) {
+          return [current, url];
+        }
+      } catch {
+      }
+    }
+    return [current];
+  }
+  function waitForNextRequest() {
+    return new Promise((resolve) => setTimeout(resolve, REQUEST_DELAY));
+  }
+  async function fetchProducts(base, page, signature, seen) {
+    const response = await fetch(searchUrl(base, page), {
+      credentials: "same-origin",
+      cache: "no-store",
+      signal: AbortSignal.timeout(2e4)
+    });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const finalUrl = new URL(response.url);
+    if (finalUrl.origin !== base.origin || finalUrl.pathname !== base.pathname) {
+      throw new Error("Unexpected redirect");
+    }
+    const doc = new DOMParser().parseFromString(await response.text(), "text/html");
+    const info = readPage(doc);
+    if (!info.items.length) throw new Error("No products returned");
+    if (!pageMatches(info, page)) {
+      throw new Error(`Wrong page (pagination=${info.visiblePage}, offset=${info.offset}, hidden=${info.hiddenPage})`);
+    }
+    if (signature && info.signature && info.signature !== signature) {
+      throw new Error("Returned search filters differ");
+    }
+    if (info.limit !== null && info.limit !== NATIVE_LIMIT) {
+      throw new Error(`Unexpected search limit: ${info.limit}`);
+    }
+    if (info.items.length > NATIVE_LIMIT) throw new Error(`Unexpected page size: ${info.items.length}`);
+    const products = /* @__PURE__ */ new Map();
+    for (const item of info.items) {
+      const id = productId(item);
+      if (!seen.has(id) && !products.has(id)) products.set(id, item);
+    }
+    if (!products.size) throw new Error("All returned products are duplicates");
+    return products;
+  }
+  function updatePager(pager, base, start, total) {
+    if (!pager) return;
+    const group = Math.floor((start - 1) / PAGES_PER_GROUP) + 1;
+    const last = Math.ceil(total / EXTENDED_LIMIT);
+    pager.replaceChildren();
+    function addLink(label, page, className = "") {
+      const link = document.createElement("a");
+      link.textContent = label;
+      link.href = searchUrl(base, (page - 1) * PAGES_PER_GROUP + 1, NATIVE_LIMIT, true);
+      link.className = className;
+      if (className === "current") link.setAttribute("aria-current", "page");
+      pager.append(link, " ");
+    }
+    if (group > 1) addLink("PREV", group - 1, "pagenavi-prev");
+    let previous = 0;
+    for (let page = 1; page <= last; page++) {
+      if (page !== 1 && page !== last && Math.abs(page - group) > 2) continue;
+      if (previous && page > previous + 1) pager.append("... ");
+      addLink(String(page), page, page === group ? "current" : "");
+      previous = page;
+    }
+    if (group < last) addLink("NEXT", group + 1, "pagenavi-next");
+    pager.style.display = "";
+  }
+  function loadGroup(current, start, initial) {
+    const { list, total, signature } = initial;
+    const end = Math.min(start + PAGES_PER_GROUP - 1, Math.ceil(total / NATIVE_LIMIT));
+    const target = Math.min(EXTENDED_LIMIT, Math.max(0, total - (start - 1) * NATIVE_LIMIT));
+    const seen = new Set(initial.items.map(productId));
+    const pager = document.querySelector(".search-result .pagenavi");
+    const bases = searchBases(current);
+    let nextPage = start + 1;
+    let loading = false;
+    const status = document.createElement("div");
+    status.style.cssText = "padding: 10px; margin: 8px 0; text-align: center; font-weight: bold;";
+    status.setAttribute("role", "status");
+    const message = document.createElement("span");
+    const retry = document.createElement("button");
+    retry.type = "button";
+    const fallback = document.createElement("a");
+    fallback.textContent = "Open native page";
+    status.append(message, " ", retry, " ", fallback);
+    function showError(page, error, canRetry) {
+      message.textContent = `Loaded ${seen.size} / ${target} products. Page ${page} failed: ${error.message}.`;
+      retry.hidden = !canRetry;
+      retry.textContent = `Retry page ${page}`;
+      fallback.href = searchUrl(bases[0], page);
+      if (!status.isConnected) list.parentElement.before(status);
+      Logger.moduleError(MODULE_ID, message.textContent, error);
+    }
+    if (!pageMatches(initial, start)) {
+      showError(start, new Error("Wrong starting page"), false);
+      return;
+    }
+    if (pager) pager.style.display = "none";
+    async function load() {
+      if (loading) return;
+      loading = true;
+      status.remove();
+      try {
+        for (; nextPage <= end; nextPage++) {
+          await waitForNextRequest();
+          let products;
+          const failures = [];
+          for (const base of bases) {
+            try {
+              products = await fetchProducts(base, nextPage, signature, seen);
+              if (base !== bases[0]) bases.reverse();
+              break;
+            } catch (error) {
+              failures.push(error.message);
+              if (base !== bases.at(-1)) await waitForNextRequest();
+            }
+          }
+          if (!products) throw new Error(failures.join(" | "));
+          const fragment = document.createDocumentFragment();
+          for (const item of products.values()) {
+            const clone = document.importNode(item, true);
+            clone.querySelectorAll("script").forEach((script) => script.remove());
+            fragment.appendChild(clone);
+          }
+          list.appendChild(fragment);
+          for (const id of products.keys()) seen.add(id);
+          try {
+            window.lazySizes?.loader?.checkElems?.();
+          } catch {
+          }
+        }
+      } catch (error) {
+        showError(nextPage, error, true);
+        return;
+      } finally {
+        loading = false;
+      }
+      updatePager(pager, bases[0], start, total);
+    }
+    retry.addEventListener("click", load);
+    load();
+  }
+  function initSearchControls(location, current, active, start) {
+    const select = document.querySelector("#select_limit");
+    if (!select) return;
+    const extendedValue = String(EXTENDED_LIMIT);
+    if (!select.querySelector(`option[value="${extendedValue}"]`)) {
+      select.add(new Option(extendedValue, extendedValue));
+    }
+    document.addEventListener("change", (event) => {
+      if (event.target !== select) return;
+      const limit = Number(select.value);
+      if (limit !== EXTENDED_LIMIT && !active) return;
+      event.stopImmediatePropagation();
+      const extended = limit === EXTENDED_LIMIT;
+      location.assign(searchUrl(current, 1, extended ? NATIVE_LIMIT : limit, extended));
+    }, true);
+    if (!active) return;
+    const initial = readPage(document);
+    select.value = extendedValue;
+    select.removeAttribute("name");
+    preservePageSize();
+    if (initial.list && initial.items.length && Number.isFinite(initial.total)) {
+      loadGroup(current, start, initial);
+    }
+  }
+  var ExtendedSearchResultsModule = {
+    id: MODULE_ID,
+    name: "Extended Search Results",
+    lifecycle: "document-start",
+    matches(context) {
+      return context.route === "melonbooks-search" && context.location.pathname === "/search/search.php";
+    },
+    init({ location }) {
+      const current = new URL(location.href);
+      const active = current.searchParams.get(PAGE_SIZE_PARAM) === String(EXTENDED_LIMIT);
+      const limit = current.searchParams.get("disp_number");
+      const requested = Math.max(1, Number.parseInt(current.searchParams.get("pageno"), 10) || 1);
+      const start = Math.floor((requested - 1) / PAGES_PER_GROUP) * PAGES_PER_GROUP + 1;
+      if (!active && limit === String(EXTENDED_LIMIT)) {
+        location.replace(searchUrl(current, (requested - 1) * PAGES_PER_GROUP + 1, NATIVE_LIMIT, true));
+        return;
+      }
+      if (active && (requested !== start || limit !== String(NATIVE_LIMIT))) {
+        location.replace(searchUrl(current, start, NATIVE_LIMIT, true));
+        return;
+      }
+      onDomReady(() => initSearchControls(location, current, active, start));
     }
   };
 
@@ -3712,17 +3976,17 @@
         return status === true || status === 1 || status === "1" || status === "true";
       }
       async function submitAddFavoriteAuthor(authorName) {
-        const productId = getProductId();
+        const productId2 = getProductId();
         const transactionId = getProductTransactionId();
-        if (!productId) throw new Error("Could not find the product ID on the product page.");
+        if (!productId2) throw new Error("Could not find the product ID on the product page.");
         if (!transactionId) throw new Error("Could not find the product-page transaction ID.");
         const body = new URLSearchParams();
         body.set("favorite_author_name", authorName);
-        body.set("product_id", productId);
+        body.set("product_id", productId2);
         body.set("mode", "regist_author_ajax");
         body.set("transactionid", transactionId);
         const url = new URL(context.location.pathname, context.location.origin);
-        url.searchParams.set("product_id", productId);
+        url.searchParams.set("product_id", productId2);
         const responseText = await fetchText(url.toString(), {
           method: "POST",
           credentials: "same-origin",
@@ -4088,13 +4352,13 @@
           throw new Error("Could not load the wishlist page.");
         }
       }
-      function findProductForm(parsedDocument, productId) {
+      function findProductForm(parsedDocument, productId2) {
         const forms = parsedDocument.querySelectorAll(".my-page.my-circle-page .item-list form");
         for (const form of forms) {
           const deleteControl = form.querySelector('a[title="\u30EA\u30B9\u30C8\u304B\u3089\u524A\u9664"], a[onclick*="delete_favorite"]');
           if (!deleteControl) continue;
           const hasProduct = Array.from(form.querySelectorAll('input[name="product_id"]')).some(
-            (input) => input.value === productId
+            (input) => input.value === productId2
           );
           if (hasProduct) return form;
         }
@@ -4129,13 +4393,13 @@
           body
         });
       }
-      async function findWishlistEntry(productId) {
+      async function findWishlistEntry(productId2) {
         const seenPageSignatures = /* @__PURE__ */ new Set();
         let navigationDocument = null;
         for (let pageNumber = 1; pageNumber <= MAXIMUM_PAGES_TO_CHECK; pageNumber += 1) {
           const page = pageNumber === 1 ? await requestDocument(wishlistUrl) : await requestWishlistPage(navigationDocument, pageNumber);
           assertWishlistDocument(page.document, page.response);
-          const form = findProductForm(page.document, productId);
+          const form = findProductForm(page.document, productId2);
           if (form) {
             return { form, pageNumber };
           }
@@ -4148,10 +4412,10 @@
         }
         throw new Error("The product was not found in the wishlist.");
       }
-      async function submitDelete(entry, productId) {
+      async function submitDelete(entry, productId2) {
         const body = formToUrlSearchParams(entry.form);
         body.set("mode", "delete_favorite");
-        body.set("product_id", productId);
+        body.set("product_id", productId2);
         if (!body.has("quantity")) body.set("quantity", "1");
         if (!body.has("pageno")) body.set("pageno", String(entry.pageNumber));
         const result = await requestDocument(wishlistUrl, {
@@ -4159,13 +4423,13 @@
           body
         });
         assertWishlistDocument(result.document, result.response);
-        if (findProductForm(result.document, productId)) {
+        if (findProductForm(result.document, productId2)) {
           throw new Error("Melonbooks returned the item without removing it.");
         }
       }
       async function removeFromWishlist(button) {
-        const productId = getProductId();
-        if (!productId) {
+        const productId2 = getProductId();
+        if (!productId2) {
           showToast("Could not determine the product ID.", true);
           return;
         }
@@ -4173,8 +4437,8 @@
         button.classList.add("mb-wishlist-toggle-busy");
         button.setAttribute("aria-busy", "true");
         try {
-          const wishlistEntry = await findWishlistEntry(productId);
-          await submitDelete(wishlistEntry, productId);
+          const wishlistEntry = await findWishlistEntry(productId2);
+          await submitDelete(wishlistEntry, productId2);
           button.classList.remove("__active");
           renderButton(button, false);
           showToast("Removed from the wishlist.");
@@ -4672,8 +4936,8 @@
         }
         try {
           const url = new URL(productLink.getAttribute("href"), context.location.href);
-          const productId = url.searchParams.get("product_id");
-          return productId ? `product_${productId}` : null;
+          const productId2 = url.searchParams.get("product_id");
+          return productId2 ? `product_${productId2}` : null;
         } catch {
           return null;
         }
@@ -4983,6 +5247,7 @@
     HeadingTranslatorModule,
     ProductInfoLayoutModule,
     SearchColumnsModule,
+    ExtendedSearchResultsModule,
     ForceListingImagesModule,
     ListingHoverModule,
     OrdersGridInfiniteScrollModule,
