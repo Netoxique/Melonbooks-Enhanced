@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Melonbooks - Enhancements
 // @namespace    https://github.com/Netoxique/Melonbooks-Enhanced
-// @version      1.4.1
+// @version      1.4.2
 // @description  Comprehensive enhancements for Melonbooks browsing, shopping, layout, and library management.
 // @author       Netoxique
 // @match        https://*.melonbooks.co.jp/*
@@ -27,7 +27,7 @@
   };
   __publicField(ScriptInfo, "name", "Melonbooks - Enhancements");
   __publicField(ScriptInfo, "namespace", "https://github.com/Netoxique/Melonbooks-Enhanced");
-  __publicField(ScriptInfo, "version", "1.4.1");
+  __publicField(ScriptInfo, "version", "1.4.2");
   __publicField(ScriptInfo, "description", "Comprehensive enhancements for Melonbooks browsing, shopping, layout, and library management.");
   __publicField(ScriptInfo, "author", "Netoxique");
 
@@ -1499,20 +1499,26 @@
 
   // src/modules/listing-hover.js
   var PROCESSED_ATTR = "data-mb-hover-meta-ready";
+  var ENHANCED_CARD = `.item-list :is(li, li > [data-np-itemid])[${PROCESSED_ATTR}="1"]`;
   var RETRY_DELAYS_MS = [250, 1e3, 2500];
   var LISTING_HOVER_CSS = `
-  .item-list li[${PROCESSED_ATTR}="1"] {
+  ${ENHANCED_CARD} {
     display: flex !important;
     flex-direction: column !important;
     align-items: stretch !important;
     box-sizing: border-box !important;
   }
 
-  .item-list li[${PROCESSED_ATTR}="1"] > .item-info {
+  ${ENHANCED_CARD}[data-np-itemid] {
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+
+  ${ENHANCED_CARD} > .item-info {
     display: none !important;
   }
 
-  .item-list li[${PROCESSED_ATTR}="1"] > .item-image {
+  ${ENHANCED_CARD} > .item-image {
     display: flex !important;
     position: relative !important;
     flex: 1 0 auto !important;
@@ -1530,7 +1536,7 @@
     overflow: visible !important;
   }
 
-  .item-list li[${PROCESSED_ATTR}="1"] > .item-image > a:not(.pop_link) {
+  ${ENHANCED_CARD} > .item-image > a:not(.pop_link) {
     display: flex !important;
     align-items: flex-end !important;
     justify-content: center !important;
@@ -1546,7 +1552,7 @@
     overflow: visible !important;
   }
 
-  .item-list li[${PROCESSED_ATTR}="1"] .item-thumbnail {
+  ${ENHANCED_CARD} .item-thumbnail {
     display: flex !important;
     position: relative !important;
     align-items: flex-end !important;
@@ -1564,13 +1570,13 @@
     overflow: visible !important;
   }
 
-  .item-list li[${PROCESSED_ATTR}="1"] .item-thumbnail::before,
-  .item-list li[${PROCESSED_ATTR}="1"] .item-thumbnail::after {
+  ${ENHANCED_CARD} .item-thumbnail::before,
+  ${ENHANCED_CARD} .item-thumbnail::after {
     display: none !important;
     content: none !important;
   }
 
-  .item-list li[${PROCESSED_ATTR}="1"] .item-thumbnail img {
+  ${ENHANCED_CARD} .item-thumbnail img {
     display: block !important;
     box-sizing: border-box !important;
     width: auto !important;
@@ -1585,7 +1591,7 @@
     vertical-align: top !important;
   }
 
-  .item-list li[${PROCESSED_ATTR}="1"] .item-thumbnail > .mb-hover-monopoly-label {
+  ${ENHANCED_CARD} .item-thumbnail > .mb-hover-monopoly-label {
     position: absolute !important;
     top: 0 !important;
     left: 0 !important;
@@ -1599,7 +1605,7 @@
     pointer-events: none !important;
   }
 
-  .item-list li[${PROCESSED_ATTR}="1"] .item-thumbnail > .mb-hover-state-badges {
+  ${ENHANCED_CARD} .item-thumbnail > .mb-hover-state-badges {
     position: absolute !important;
     top: 0 !important;
     right: 0 !important;
@@ -1616,7 +1622,7 @@
     pointer-events: none !important;
   }
 
-  .item-list li[${PROCESSED_ATTR}="1"] .item-thumbnail > .mb-hover-state-badges > .mb-hover-special-state {
+  ${ENHANCED_CARD} .item-thumbnail > .mb-hover-state-badges > .mb-hover-special-state {
     display: block !important;
     position: static !important;
     box-sizing: border-box !important;
@@ -1635,7 +1641,7 @@
     overflow: visible !important;
   }
 
-  .item-list li[${PROCESSED_ATTR}="1"] .item-thumbnail > .mb-hover-state-badges > .mb-hover-ranking-state {
+  ${ENHANCED_CARD} .item-thumbnail > .mb-hover-state-badges > .mb-hover-ranking-state {
     display: flex !important;
     position: static !important;
     box-sizing: border-box !important;
@@ -1656,14 +1662,14 @@
     justify-content: center !important;
   }
 
-  .item-list li[${PROCESSED_ATTR}="1"] .item-thumbnail > .mb-hover-state-badges > .mb-hover-rank-badge {
+  ${ENHANCED_CARD} .item-thumbnail > .mb-hover-state-badges > .mb-hover-rank-badge {
     position: static !important;
     box-sizing: border-box !important;
     margin: 0 !important;
     line-height: normal !important;
   }
 
-  .item-list li[${PROCESSED_ATTR}="1"] .item-thumbnail > .mb-hover-privilege-title {
+  ${ENHANCED_CARD} .item-thumbnail > .mb-hover-privilege-title {
     position: absolute !important;
     left: 0 !important;
     right: 0 !important;
@@ -1918,7 +1924,7 @@
     white-space: nowrap !important;
   }
 
-  .item-list li[${PROCESSED_ATTR}="1"] > .mb-hover-action-row {
+  ${ENHANCED_CARD} > .mb-hover-action-row {
     display: flex !important;
     flex: 0 0 auto !important;
     align-items: center;
@@ -1932,11 +1938,11 @@
     padding: 0 2px;
   }
 
-  .item-list li[${PROCESSED_ATTR}="1"] > .mb-hover-action-row.mb-hover-action-row-no-price {
+  ${ENHANCED_CARD} > .mb-hover-action-row.mb-hover-action-row-no-price {
     justify-content: stretch !important;
   }
 
-  .item-list li[${PROCESSED_ATTR}="1"] > .mb-hover-action-row .item-price {
+  ${ENHANCED_CARD} > .mb-hover-action-row .item-price {
     flex: 1 1 auto;
     min-width: 0;
     margin: 0;
@@ -1946,11 +1952,11 @@
     white-space: nowrap;
   }
 
-  .item-list li[${PROCESSED_ATTR}="1"] > .mb-hover-action-row .item-price .mb-hover-discount-price {
+  ${ENHANCED_CARD} > .mb-hover-action-row .item-price .mb-hover-discount-price {
     color: inherit;
   }
 
-  .item-list li[${PROCESSED_ATTR}="1"] > .mb-hover-action-row .mb-hover-cart-buttons {
+  ${ENHANCED_CARD} > .mb-hover-action-row .mb-hover-cart-buttons {
     flex: 0 0 auto;
     display: flex;
     align-items: center;
@@ -1958,13 +1964,13 @@
     gap: 6px;
   }
 
-  .item-list li[${PROCESSED_ATTR}="1"] > .mb-hover-action-row.mb-hover-action-row-no-price .mb-hover-cart-buttons {
+  ${ENHANCED_CARD} > .mb-hover-action-row.mb-hover-action-row-no-price .mb-hover-cart-buttons {
     flex: 1 1 100%;
     width: 100%;
     justify-content: stretch;
   }
 
-  .item-list li[${PROCESSED_ATTR}="1"] > .mb-hover-action-row button.mb-hover-action-proxy {
+  ${ENHANCED_CARD} > .mb-hover-action-row button.mb-hover-action-proxy {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -1985,24 +1991,24 @@
     white-space: nowrap;
   }
 
-  .item-list li[${PROCESSED_ATTR}="1"] > .mb-hover-action-row.mb-hover-action-row-no-price button.mb-hover-action-proxy {
+  ${ENHANCED_CARD} > .mb-hover-action-row.mb-hover-action-row-no-price button.mb-hover-action-proxy {
     flex: 1 1 100%;
     width: 100%;
   }
 
-  .item-list li[${PROCESSED_ATTR}="1"] > .mb-hover-action-row button.mb-hover-action-proxy.reserve {
+  ${ENHANCED_CARD} > .mb-hover-action-row button.mb-hover-action-proxy.reserve {
     background: #11C3CC !important;
   }
 
-  .item-list li[${PROCESSED_ATTR}="1"] > .mb-hover-action-row button.mb-hover-action-proxy.mb-hover-resale-proxy {
+  ${ENHANCED_CARD} > .mb-hover-action-row button.mb-hover-action-proxy.mb-hover-resale-proxy {
     background: #d9534f !important;
   }
 
-  .item-list li[${PROCESSED_ATTR}="1"] > .mb-hover-action-row button.mb-hover-action-proxy i {
+  ${ENHANCED_CARD} > .mb-hover-action-row button.mb-hover-action-proxy i {
     margin-right: 4px;
   }
 
-  .item-list li[${PROCESSED_ATTR}="1"] > .item-meta {
+  ${ENHANCED_CARD} > .item-meta {
     display: none !important;
   }
 `;
@@ -2175,19 +2181,20 @@
   }
   function enhanceItem(item) {
     if (!(item instanceof HTMLElement)) return;
-    if (item.getAttribute(PROCESSED_ATTR) === "1") return;
-    const itemImage = item.querySelector(":scope > .item-image");
-    const thumbnail = item.querySelector(".item-thumbnail");
-    const meta = item.querySelector(":scope > .item-meta");
+    const card = item.querySelector(":scope > [data-np-itemid]") || item;
+    if (card.getAttribute(PROCESSED_ATTR) === "1") return;
+    const itemImage = card.querySelector(":scope > .item-image");
+    const thumbnail = itemImage?.querySelector(".item-thumbnail");
+    const meta = card.querySelector(":scope > .item-meta");
     if (!itemImage || !thumbnail || !meta) return;
     itemImage.classList.add("mb-hover-meta-wrap");
-    moveMonopolyLabel(item, thumbnail);
-    moveImageStateBadges(item, thumbnail);
-    removeItemInfo(item);
-    movePrivilegeTitle(item, thumbnail);
+    moveMonopolyLabel(card, thumbnail);
+    moveImageStateBadges(card, thumbnail);
+    removeItemInfo(card);
+    movePrivilegeTitle(card, thumbnail);
     const overlay = document.createElement("div");
     overlay.className = "mb-hover-meta-overlay";
-    movePopElementsToOverlay(item, overlay);
+    movePopElementsToOverlay(card, overlay);
     const metaClone = meta.cloneNode(true);
     prepareOverlayMetaClone(metaClone);
     overlay.appendChild(metaClone);
@@ -2196,7 +2203,7 @@
     if (actionRow) {
       itemImage.insertAdjacentElement("afterend", actionRow);
     }
-    item.setAttribute(PROCESSED_ATTR, "1");
+    card.setAttribute(PROCESSED_ATTR, "1");
   }
   function collectItemsFromNode(node, items) {
     if (!(node instanceof HTMLElement)) return;

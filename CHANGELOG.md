@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.4.2] - 2026-12-09
+
+### Fixed
+- Restore listing hover details and shopping controls on search results that wrap product cards in a tracking container.
+
 ## [1.4.1] - 2026-11-07
 
 ### Fixed
