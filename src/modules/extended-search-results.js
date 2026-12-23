@@ -1,5 +1,6 @@
 import { Logger } from '../core/errors.js';
 import { onDomReady } from '../core/lifecycle.js';
+import { injectStyle } from '../core/styles.js';
 
 const MODULE_ID = 'extended-search-results';
 const NATIVE_LIMIT = 100;
@@ -248,6 +249,51 @@ function loadGroup(current, start, initial) {
   load();
 }
 
+function installFilters(anchor, lists) {
+  if (!lists.length || document.querySelector('.mb-result-filters')) return;
+  // CSS also covers cards appended later by the 500-result loader.
+  injectStyle('result-filters', `
+    .item-list.mb-hide-sold-out > ul > li:has(.resale_request),
+    .item-list.mb-hide-sold-out > ul > li:has(.item-state-cation):not(:has(.to_cart)),
+    .item-list.mb-hide-ebooks > ul > li:has(.dl_to_wish) { display: none !important; }
+    .mb-result-filters {
+      display: inline-flex; flex-wrap: wrap; gap: 4px 12px; margin: 4px 10px;
+      vertical-align: middle; font-size: 14px;
+    }
+    .mb-result-filters label {
+      display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; cursor: pointer;
+    }
+    .search-meta:has(.mb-result-filters) { flex-wrap: wrap; height: auto; }
+  `);
+  const controls = document.createElement('span');
+  controls.className = 'mb-result-filters';
+  for (const [key, title] of [['mb-hide-sold-out', 'Hide sold out'], ['mb-hide-ebooks', 'Hide e-books']]) {
+    const label = document.createElement('label');
+    const input = document.createElement('input');
+    input.type = 'checkbox';
+    input.autocomplete = 'off';
+    const apply = () => lists.forEach(list => list.classList.toggle(key, input.checked));
+    try {
+      input.checked = window.localStorage.getItem(key) === 'true';
+    } catch {
+      // Filtering still works when storage is unavailable.
+    }
+    apply();
+    input.addEventListener('change', () => {
+      apply();
+      try {
+        window.localStorage.setItem(key, String(input.checked));
+      } catch (error) {
+        console.warn('Could not save Melonbooks filter', error);
+      }
+    });
+    label.append(input, title);
+    controls.append(label);
+  }
+  if (anchor) anchor.after(controls);
+  else lists[0].before(controls);
+}
+
 function installPageSizeControl(location, current, active) {
   let select = document.querySelector('#select_limit');
   if (!select) {
@@ -280,10 +326,12 @@ function installPageSizeControl(location, current, active) {
     select.value = extendedValue;
     select.removeAttribute('name');
   }
+  return select.closest('label') || select;
 }
 
 function initSearchControls(location, current, active, start) {
-  installPageSizeControl(location, current, active);
+  const anchor = installPageSizeControl(location, current, active);
+  installFilters(anchor, document.querySelectorAll('.search-result .item-list, .search-page .item-list'));
   if (!active) return;
   const initial = readPage(document);
   preservePageSize();
@@ -299,11 +347,20 @@ export const ExtendedSearchResultsModule = {
   lifecycle: 'document-start',
 
   matches(context) {
-    return context.route === 'melonbooks-search' && context.location.pathname === '/search/search.php';
+    return (context.route === 'melonbooks-search' && context.location.pathname === '/search/search.php') ||
+      context.route === 'melonbooks-circle' ||
+      (context.route === 'melonbooks-general' && context.location.pathname === '/maker/index.php');
   },
 
   init({ location }) {
     const current = new URL(location.href);
+    if (current.pathname !== '/search/search.php') {
+      onDomReady(() => installFilters(
+        document.querySelector('.search-meta .search-val'),
+        document.querySelectorAll('.search-page .item-list, .main-section .item-list')
+      ));
+      return;
+    }
     const active = current.searchParams.get(PAGE_SIZE_PARAM) === String(EXTENDED_LIMIT);
     const limit = current.searchParams.get('disp_number');
     const requested = Math.max(1, Number.parseInt(current.searchParams.get('pageno'), 10) || 1);

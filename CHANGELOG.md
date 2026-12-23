@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.5.5] - 2026-12-23
+
+### Added
+- Add filters to hide sold-out items and e-books on search, circle, and maker pages. Filter choices persist across visits.
+
+### Changed
+- Display cart and checkout items in full-width grids with larger covers, product details on hover or keyboard focus, and compact quantity controls beside each price.
+- Keep checkout items grouped by release window, with a full-width heading above each group.
+
 ## [1.5.4] - 2026-12-23
 
 ### Fixed

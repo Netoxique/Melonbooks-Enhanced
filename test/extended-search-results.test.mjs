@@ -80,3 +80,42 @@ test('last partial group shows previous link and no next link', async t => {
   assert.match(document.querySelector('.pagenavi-prev').href, /pageno=51&mb_page_size=500/);
   assert.equal(document.querySelector('.pagenavi-next'), null);
 });
+
+test('sold-out badges without a resale button are filtered while preorders remain', async t => {
+  await openSearch(t, markup(1, false, 2), url);
+  const [sold, preorder] = document.querySelectorAll('.item-list > ul > li');
+  sold.innerHTML = '<div class="item-state-wrapper"><p class="item-state item-state-cation">売り切れ</p></div>';
+  preorder.innerHTML = '<a class="to_cart reserve">予約</a>';
+  const stock = document.querySelector('.mb-result-filters input');
+  stock.click();
+  assert.equal(window.getComputedStyle(sold).display, 'none');
+  assert.notEqual(window.getComputedStyle(preorder).display, 'none');
+  stock.click();
+  assert.notEqual(window.getComputedStyle(sold).display, 'none');
+});
+
+test('filters combine, restore saved choices and cover appended cards without navigation', async t => {
+  const location = await openSearch(t, markup(1, false, 3), url);
+  const list = document.querySelector('.item-list ul');
+  const [sold, ebook, physical] = list.children;
+  sold.innerHTML = '<a class="to_request resale_request">再販希望</a>';
+  ebook.innerHTML = '<a class="to_cart dl_to_wish">電子カート</a>';
+  const hidden = item => window.getComputedStyle(item).display === 'none';
+  const [stock, digital] = document.querySelectorAll('.mb-result-filters input');
+  assert.equal(stock.checked || digital.checked, false);
+  stock.click();
+  assert.ok(hidden(sold) && !hidden(ebook));
+  digital.click();
+  list.append(ebook.cloneNode(true));
+  assert.ok(hidden(sold) && hidden(ebook) && hidden(list.lastChild) && !hidden(physical));
+  stock.click();
+  assert.ok(!hidden(sold) && hidden(ebook));
+  assert.equal(location.assign.mock.callCount(), 0);
+
+  document.body.innerHTML = '<div class="search-page"><div class="search-meta"><p class="search-val">1件</p></div><div class="item-list"><ul><li><a class="dl_to_wish">電子カート</a></li></ul></div></div>';
+  ExtendedSearchResultsModule.init({ location: new URL('/circle/index.php', url) });
+  await Promise.resolve();
+  assert.deepEqual([...document.querySelectorAll('.mb-result-filters input')].map(x => x.checked), [false, true]);
+  assert.ok(hidden(document.querySelector('li')));
+  assert.equal(document.querySelector('select'), null);
+});
