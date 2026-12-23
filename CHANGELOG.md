@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.5.3] - 2026-12-23
+
+### Fixed
+- Restore 500-result loading and grouped pagination on search pages without a native page-size menu. These pages now offer a 100/500 selector beside the result count.
+
 ## [1.5.2] - 2026-12-09
 
 ### Changed

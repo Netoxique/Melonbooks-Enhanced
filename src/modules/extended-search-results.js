@@ -30,7 +30,8 @@ function productId(item) {
 }
 
 function readPage(doc) {
-  const root = doc.querySelector('.search-result .item-list');
+  const results = doc.querySelector('.search-result') || doc.querySelector('.search-page');
+  const root = results?.querySelector('.item-list');
   const list = root?.querySelector(':scope > ul');
   const items = Array.from(list?.children || []).filter(item => item.tagName === 'LI' && productId(item));
   const query = root?.getAttribute('data-np-querystring');
@@ -38,11 +39,13 @@ function readPage(doc) {
   const signature = query && JSON.stringify(
     [...params].filter(([key]) => !QUERY_METADATA.has(key)).map(pair => JSON.stringify(pair)).sort()
   );
-  const currentLink = doc.querySelector('.search-result .pagenavi .current');
-  const count = doc.querySelector('.search-result .count-result')?.textContent || '';
+  const pager = results?.querySelector('.pagenavi');
+  const currentLink = pager?.querySelector('.current');
+  const count = results?.querySelector('.count-result, .search-meta .search-val')?.textContent || '';
 
   return {
     list,
+    pager,
     items,
     signature,
     total: Number.parseInt(count.replace(/\D/g, ''), 10),
@@ -162,11 +165,10 @@ function updatePager(pager, base, start, total) {
 }
 
 function loadGroup(current, start, initial) {
-  const { list, total, signature } = initial;
+  const { list, total, signature, pager } = initial;
   const end = Math.min(start + PAGES_PER_GROUP - 1, Math.ceil(total / NATIVE_LIMIT));
   const target = Math.min(EXTENDED_LIMIT, Math.max(0, total - (start - 1) * NATIVE_LIMIT));
   const seen = new Set(initial.items.map(productId));
-  const pager = document.querySelector('.search-result .pagenavi');
   const bases = searchBases(current);
   let nextPage = start + 1;
   let loading = false;
@@ -246,9 +248,18 @@ function loadGroup(current, start, initial) {
   load();
 }
 
-function initSearchControls(location, current, active, start) {
-  const select = document.querySelector('#select_limit');
-  if (!select) return;
+function installPageSizeControl(location, current, active) {
+  let select = document.querySelector('#select_limit');
+  if (!select) {
+    const count = document.querySelector('.search-page .search-meta .search-val');
+    if (!count) return;
+    const label = document.createElement('label');
+    label.textContent = 'Results per page ';
+    select = document.createElement('select');
+    select.add(new Option(String(NATIVE_LIMIT), String(NATIVE_LIMIT)));
+    label.append(select);
+    count.after(label);
+  }
 
   const extendedValue = String(EXTENDED_LIMIT);
   if (!select.querySelector(`option[value="${extendedValue}"]`)) {
@@ -265,10 +276,16 @@ function initSearchControls(location, current, active, start) {
     location.assign(searchUrl(current, 1, extended ? NATIVE_LIMIT : limit, extended));
   }, true);
 
+  if (active) {
+    select.value = extendedValue;
+    select.removeAttribute('name');
+  }
+}
+
+function initSearchControls(location, current, active, start) {
+  installPageSizeControl(location, current, active);
   if (!active) return;
   const initial = readPage(document);
-  select.value = extendedValue;
-  select.removeAttribute('name');
   preservePageSize();
 
   if (initial.list && initial.items.length && Number.isFinite(initial.total)) {
