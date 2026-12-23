@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.5.4] - 2026-12-23
+
+### Fixed
+- Move the coupon section below the like and bookmark buttons and above Tags, with 16px of space above the coupons.
+- Center the selected quantity and move the dropdown arrow to the right so it no longer overlaps the number.
+
 ## [1.5.3] - 2026-12-23
 
 ### Fixed

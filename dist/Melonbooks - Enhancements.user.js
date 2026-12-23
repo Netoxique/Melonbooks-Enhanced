@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Melonbooks - Enhancements
 // @namespace    https://github.com/Netoxique/Melonbooks-Enhanced
-// @version      1.5.3
+// @version      1.5.4
 // @description  Comprehensive enhancements for Melonbooks browsing, shopping, layout, and library management.
 // @author       Netoxique
 // @match        https://*.melonbooks.co.jp/*
@@ -27,7 +27,7 @@
   };
   __publicField(ScriptInfo, "name", "Melonbooks - Enhancements");
   __publicField(ScriptInfo, "namespace", "https://github.com/Netoxique/Melonbooks-Enhanced");
-  __publicField(ScriptInfo, "version", "1.5.3");
+  __publicField(ScriptInfo, "version", "1.5.4");
   __publicField(ScriptInfo, "description", "Comprehensive enhancements for Melonbooks browsing, shopping, layout, and library management.");
   __publicField(ScriptInfo, "author", "Netoxique");
 
@@ -934,6 +934,23 @@
   };
 
   // src/modules/product-info-layout.js
+  var PRODUCT_LAYOUT_CSS = `
+  .item-metas-wrap > .available_coupon-area {
+    margin-top: 16px;
+  }
+
+  .item-page .item-metas-wrap .quantity-selector .quantity-selector__display .quantity-selector__select {
+    box-sizing: border-box;
+    width: 100%;
+    padding-inline: 28px;
+    text-align: center;
+    text-align-last: center;
+  }
+
+  .item-page .item-metas-wrap .quantity-selector .quantity-selector__display .quantity-selector__icon--dropdown {
+    right: 12px;
+  }
+`;
   var INSERTED_ID = "mb-userscript-table-wrapper-below-cart";
   var CONTAINER_ID = INSERTED_ID + "-container";
   var EBOOK_INSERTED_ID = "mb-userscript-ebook-table-wrapper-below-cart";
@@ -1034,6 +1051,8 @@
       button.textContent = isHidden ? "Tags \u25B3" : "Tags \u25BD";
     });
     itemDetail2.insertAdjacentElement("beforebegin", button);
+    const coupon = itemDetail2.closest(".item-metas-wrap")?.querySelector(".item-cart .available_coupon-area");
+    if (coupon) button.before(coupon);
     return true;
   }
   function placeProductInfoTable() {
@@ -1047,6 +1066,7 @@
       return context.route === "melonbooks-product" || /^\/(?:detail\/|products\/detail\.php)/.test(context.location.pathname);
     },
     init() {
+      injectStyle("product-info-layout", PRODUCT_LAYOUT_CSS);
       let tableReady = placeProductInfoTable();
       let tagToggleReady = setupTagToggle();
       if (tableReady && tagToggleReady) return;

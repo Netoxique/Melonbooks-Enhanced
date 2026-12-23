@@ -3,6 +3,26 @@
  * Displays the original product info table (.table-wrapper) below the cart area and toggles tags.
  */
 
+import { injectStyle } from '../core/styles.js';
+
+const PRODUCT_LAYOUT_CSS = `
+  .item-metas-wrap > .available_coupon-area {
+    margin-top: 16px;
+  }
+
+  .item-page .item-metas-wrap .quantity-selector .quantity-selector__display .quantity-selector__select {
+    box-sizing: border-box;
+    width: 100%;
+    padding-inline: 28px;
+    text-align: center;
+    text-align-last: center;
+  }
+
+  .item-page .item-metas-wrap .quantity-selector .quantity-selector__display .quantity-selector__icon--dropdown {
+    right: 12px;
+  }
+`;
+
 const INSERTED_ID = 'mb-userscript-table-wrapper-below-cart';
 const CONTAINER_ID = INSERTED_ID + '-container';
 
@@ -151,6 +171,8 @@ function setupTagToggle() {
   });
 
   itemDetail2.insertAdjacentElement('beforebegin', button);
+  const coupon = itemDetail2.closest('.item-metas-wrap')?.querySelector('.item-cart .available_coupon-area');
+  if (coupon) button.before(coupon);
   return true;
 }
 
@@ -168,6 +190,7 @@ export const ProductInfoLayoutModule = {
   },
 
   init() {
+    injectStyle('product-info-layout', PRODUCT_LAYOUT_CSS);
     let tableReady = placeProductInfoTable();
     let tagToggleReady = setupTagToggle();
 
