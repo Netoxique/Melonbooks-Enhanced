@@ -12,5 +12,6 @@ companion `_files/` directory beside it so local styles and assets resolve.
   For automated regression tests, use a minimal, sanitized fixture in `test/`
   so the suite also runs on a clean checkout without `samples/`.
 
-Run `npm test` for the automated suite. After changing userscript source, run
-`npm run build` and `npm run check` to update and verify the distribution file.
+Run `npm test` for the automated suite. After every project change, no matter how
+small, run `npm run build` and `npm run check` so the distribution file is
+updated and ready for manual testing.
