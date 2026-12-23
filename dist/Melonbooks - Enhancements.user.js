@@ -936,7 +936,8 @@
   // src/modules/product-info-layout.js
   var PRODUCT_LAYOUT_CSS = `
   .item-metas-wrap > .available_coupon-area {
-    margin-top: 16px;
+    /* Match the purchase form's 16px horizontal padding. */
+    margin: 16px 16px 0;
   }
 
   .item-page .item-metas-wrap .quantity-selector .quantity-selector__display .quantity-selector__select {
