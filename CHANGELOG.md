@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.6.0] - 2026-12-28
+
+### Added
+- Open the original sidebar from the breadcrumb row. The sidebar and thumbnail buttons blink until first used.
+- Show the Melonbooks favicon in the userscript manager.
+
+### Changed
+- Use full-width grids with 5px gaps on search, circle, and publisher pages.
+- Choose a thumbnail size or set the number of items per row to fill the available width. Search and circle pages share settings, while publisher pages save their own.
+
+### Fixed
+- Restore the thumbnail settings button if the page removes it.
+
 ## [1.5.5] - 2026-12-23
 
 ### Added

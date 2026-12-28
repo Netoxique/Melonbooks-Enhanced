@@ -1,13 +1,17 @@
 // ==UserScript==
 // @name         Melonbooks - Enhancements
 // @namespace    https://github.com/Netoxique/Melonbooks-Enhanced
-// @version      1.5.5
+// @version      1.6.0
 // @description  Comprehensive enhancements for Melonbooks browsing, shopping, layout, and library management.
 // @author       Netoxique
+// @icon         https://raw.githubusercontent.com/Netoxique/Melonbooks-Enhanced/main/images/favicon.png
 // @match        https://*.melonbooks.co.jp/*
 // @match        https://melonbooks.co.jp/*
 // @match        http://www.melonbooks.co.jp/mypage/history.php*
 // @grant        GM_addStyle
+// @grant        GM_getValue
+// @grant        GM_setValue
+// @grant        GM_addValueChangeListener
 // @grant        GM_registerMenuCommand
 // @run-at       document-start
 // @updateURL    https://raw.githubusercontent.com/Netoxique/Melonbooks-Enhanced/main/dist/Melonbooks%20-%20Enhancements.user.js
@@ -27,7 +31,7 @@
   };
   __publicField(ScriptInfo, "name", "Melonbooks - Enhancements");
   __publicField(ScriptInfo, "namespace", "https://github.com/Netoxique/Melonbooks-Enhanced");
-  __publicField(ScriptInfo, "version", "1.5.5");
+  __publicField(ScriptInfo, "version", "1.6.0");
   __publicField(ScriptInfo, "description", "Comprehensive enhancements for Melonbooks browsing, shopping, layout, and library management.");
   __publicField(ScriptInfo, "author", "Netoxique");
 
@@ -404,10 +408,6 @@
       }
     }
     return subscription.disconnect;
-  }
-  function escapeHtml(str) {
-    if (typeof str !== "string") return "";
-    return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
   }
 
   // src/modules/force-detail-thumbnails.js
@@ -1311,17 +1311,31 @@
   };
 
   // src/modules/search-columns.js
-  var STORAGE_KEYS = {
-    columnCount: "mb_column_adjuster_column_count",
-    sidePadding: "mb_column_adjuster_side_padding"
-  };
-  var DEFAULTS = {
-    columnCount: 12,
-    sidePadding: "8px",
-    maxThumbWidth: "180px"
-  };
-  var PANEL_ID = "mb-column-adjuster-panel";
-  var BUTTON_ID = "mb-column-adjuster-button";
+  var MAKER_KEY = "mbe-maker-thumbnail-layout";
+  var KEY = "mbe-thumbnail-layout";
+  var FIELDS = [
+    ["size", "Thumbnail size", 80, 320, 160],
+    ["margin", "Page margins", 0, 80, 8]
+  ];
+  var GAP = 5;
+  var GRID = ".search-page .item-list > ul";
+  var BUTTON = "mb-column-adjuster-button";
+  var PANEL = "mb-column-adjuster-panel";
+  function readSettings(key) {
+    try {
+      return typeof GM_getValue === "function" ? GM_getValue(key, {}) : JSON.parse(localStorage.getItem(key) || "{}");
+    } catch {
+      return {};
+    }
+  }
+  function normalize(saved) {
+    const settings = Object.fromEntries(FIELDS.map(([key, , min, max, initial]) => {
+      const value = saved?.[key];
+      return [key, Number.isInteger(value) && value >= min && value <= max ? value : initial];
+    }));
+    if (Number.isSafeInteger(saved?.columns) && saved.columns > 0) settings.columns = saved.columns;
+    return settings;
+  }
   var SEARCH_FILTER_CSS = `
   #search_console .search__head {
     padding-block: 5px;
@@ -1389,136 +1403,7 @@
     line-height: 32px;
   }
 `;
-  var UI_CSS = `
-  #${BUTTON_ID} {
-      position: fixed !important;
-      left: 16px !important;
-      bottom: 16px !important;
-      z-index: 2147483647 !important;
-      border: 1px solid #999 !important;
-      border-radius: 9999px !important;
-      padding: 10px 14px !important;
-      font-size: 14px !important;
-      line-height: 1 !important;
-      cursor: pointer !important;
-      background: #fff !important;
-      color: #222 !important;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2) !important;
-  }
-
-  #${BUTTON_ID}:hover {
-      filter: brightness(0.97) !important;
-  }
-
-  #${PANEL_ID} {
-      position: fixed !important;
-      inset: 0 !important;
-      z-index: 2147483647 !important;
-  }
-
-  #mb-column-adjuster-backdrop {
-      position: absolute !important;
-      inset: 0 !important;
-      background: rgba(0, 0, 0, 0.35) !important;
-  }
-
-  #mb-column-adjuster-dialog {
-      position: absolute !important;
-      left: 16px !important;
-      bottom: 64px !important;
-      width: 320px !important;
-      max-width: calc(100vw - 32px) !important;
-      background: #fff !important;
-      color: #222 !important;
-      border: 1px solid #bbb !important;
-      border-radius: 12px !important;
-      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.25) !important;
-      padding: 14px !important;
-      font-size: 14px !important;
-      box-sizing: border-box !important;
-  }
-
-  #mb-column-adjuster-header {
-      display: flex !important;
-      align-items: center !important;
-      justify-content: space-between !important;
-      gap: 8px !important;
-      margin-bottom: 12px !important;
-  }
-
-  #mb-column-adjuster-close {
-      border: 1px solid #bbb !important;
-      background: #fff !important;
-      color: #222 !important;
-      border-radius: 8px !important;
-      width: 32px !important;
-      height: 32px !important;
-      cursor: pointer !important;
-      font-size: 20px !important;
-      line-height: 1 !important;
-  }
-
-  .mb-column-adjuster-field {
-      display: block !important;
-      margin-bottom: 12px !important;
-  }
-
-  .mb-column-adjuster-field > span {
-      display: block !important;
-      margin-bottom: 6px !important;
-      font-weight: 600 !important;
-  }
-
-  .mb-column-adjuster-field > input {
-      width: 100% !important;
-      box-sizing: border-box !important;
-      border: 1px solid #bbb !important;
-      border-radius: 8px !important;
-      padding: 8px 10px !important;
-      font-size: 14px !important;
-      background: #fff !important;
-      color: #222 !important;
-  }
-
-  #mb-column-adjuster-help {
-      font-size: 12px !important;
-      color: #555 !important;
-      margin-bottom: 12px !important;
-  }
-
-  #mb-column-adjuster-help code {
-      background: #f3f3f3 !important;
-      padding: 1px 4px !important;
-      border-radius: 4px !important;
-  }
-
-  #mb-column-adjuster-actions {
-      display: flex !important;
-      justify-content: flex-end !important;
-      gap: 8px !important;
-  }
-
-  #mb-column-adjuster-actions > button {
-      border: 1px solid #bbb !important;
-      background: #fff !important;
-      color: #222 !important;
-      border-radius: 8px !important;
-      padding: 8px 12px !important;
-      cursor: pointer !important;
-      font-size: 14px !important;
-  }
-`;
-  function getSavedColumnCount() {
-    const raw = localStorage.getItem(STORAGE_KEYS.columnCount);
-    const parsed = Number.parseInt(raw || "", 10);
-    return Number.isFinite(parsed) && parsed > 0 ? parsed : DEFAULTS.columnCount;
-  }
-  function getSavedSidePadding() {
-    const raw = (localStorage.getItem(STORAGE_KEYS.sidePadding) || "").trim();
-    return raw || DEFAULTS.sidePadding;
-  }
-  function buildCss(columnCount, sidePadding) {
-    return `
+  var LISTING_LAYOUT = `
     html, body,
     #container,
     .container_otherpage,
@@ -1546,16 +1431,9 @@
         box-sizing: border-box !important;
     }
 
-    .utBReFvXjp-column-navi {
-        display: none !important;
-        width: 0 !important;
-        max-width: 0 !important;
-        flex: 0 0 0 !important;
-    }
-
     #contents {
         box-sizing: border-box !important;
-        padding-inline: ${sidePadding} !important;
+        padding-inline: var(--mbe-margin) !important;
     }
 
     .search-detail .search-page {
@@ -1568,158 +1446,290 @@
 
     .search-result .search-results_item-area .field-group {
         padding-bottom: 6px !important;
-    }
-
-    .item-list > ul {
-        display: grid !important;
-        grid-template-columns: repeat(${columnCount}, minmax(0, 1fr)) !important;
-        gap: 6px 8px !important;
-        width: 100% !important;
-        max-width: none !important;
-        padding: 0 !important;
-        margin: 0 !important;
-        justify-items: center !important;
-    }
-
-    .item-list > ul > li {
-        width: 100% !important;
-        max-width: none !important;
-        min-width: 0 !important;
-        margin: 0 !important;
-        padding: 0 0 2px !important;
-        box-sizing: border-box !important;
-        display: flex !important;
-        flex-direction: column !important;
-        align-items: center !important;
-    }
-
-    .item-list > ul > li.item-list__placeholder {
-        display: none !important;
-    }
-
-    .item-list .item-image,
-    .item-list .item-thumbnail {
-        width: 100% !important;
-        max-width: ${DEFAULTS.maxThumbWidth} !important;
-        margin-left: auto !important;
-        margin-right: auto !important;
-    }
-
-    .item-list .item-thumbnail img,
-    .item-list .item-image img {
-        width: 100% !important;
-        height: auto !important;
-        max-width: ${DEFAULTS.maxThumbWidth} !important;
-        object-fit: contain !important;
-    }
-
-    .item-list .item-meta {
-        width: 100% !important;
-        max-width: ${DEFAULTS.maxThumbWidth} !important;
-    }
-  `;
+    } `;
+  var SIDEBAR_CSS = `
+  .utBReFvXjp-column-navi { display: none !important; }
+  #mbe-sidebar-toggle, #mbe-sidebar-close {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    vertical-align: middle;
+    border: 1px solid #208643;
+    border-radius: 7px;
+    background: #fff;
+    color: #176932;
+    padding: 0 10px;
+    height: 26px;
+    font: 600 13px/1 system-ui, sans-serif;
+    cursor: pointer;
   }
-  function applyDynamicStyle() {
-    injectStyle(
-      "search-columns-dynamic",
-      buildCss(getSavedColumnCount(), getSavedSidePadding())
-    );
+  #mbe-sidebar-toggle { margin: 0 12px 0 -10px; }
+  #mbe-sidebar-toggle:hover, #mbe-sidebar-close:hover { background: #edf8ee; }
+  :is(#mbe-sidebar-toggle, #${BUTTON}).mbe-unseen {
+    box-shadow: none !important;
+    transition: none !important;
   }
-  function closePanel() {
-    const panel = document.getElementById(PANEL_ID);
-    if (panel) panel.remove();
+  :is(#mbe-sidebar-toggle, #${BUTTON}).mbe-unseen.mbe-glow-on {
+    box-shadow: 0 0 8px 2px #5bd873cc !important;
   }
-  function openPanel() {
-    closePanel();
-    const currentColumns = getSavedColumnCount();
-    const currentPadding = getSavedSidePadding();
-    const panel = document.createElement("div");
-    panel.id = PANEL_ID;
-    panel.innerHTML = `
-      <div id="mb-column-adjuster-backdrop"></div>
-      <div id="mb-column-adjuster-dialog" role="dialog" aria-modal="true" aria-label="Melonbooks layout settings">
-          <div id="mb-column-adjuster-header">
-              <strong>Melonbooks Layout</strong>
-              <button type="button" id="mb-column-adjuster-close" aria-label="Close">\xD7</button>
-          </div>
-
-          <label class="mb-column-adjuster-field">
-              <span>Column count</span>
-              <input id="mb-column-adjuster-columns" type="number" min="1" step="1" value="${escapeHtml(currentColumns)}">
-          </label>
-
-          <label class="mb-column-adjuster-field">
-              <span>Side padding</span>
-              <input id="mb-column-adjuster-padding" type="text" value="${escapeHtml(currentPadding)}" placeholder="${DEFAULTS.sidePadding}">
-          </label>
-
-          <div id="mb-column-adjuster-help">
-              Side padding accepts CSS units like <code>16px</code>, <code>1rem</code>, or <code>2vw</code>.
-          </div>
-
-          <div id="mb-column-adjuster-actions">
-              <button type="button" id="mb-column-adjuster-reset">Reset</button>
-              <button type="button" id="mb-column-adjuster-save">Save</button>
-          </div>
-      </div>
-  `;
-    document.body.appendChild(panel);
-    const backdrop = panel.querySelector("#mb-column-adjuster-backdrop");
-    const closeBtn = panel.querySelector("#mb-column-adjuster-close");
-    const saveBtn = panel.querySelector("#mb-column-adjuster-save");
-    const resetBtn = panel.querySelector("#mb-column-adjuster-reset");
-    const columnsInput = panel.querySelector("#mb-column-adjuster-columns");
-    const paddingInput = panel.querySelector("#mb-column-adjuster-padding");
-    function saveSettings() {
-      const parsedColumns = Number.parseInt(columnsInput.value, 10);
-      const safeColumns = Number.isFinite(parsedColumns) && parsedColumns > 0 ? parsedColumns : DEFAULTS.columnCount;
-      const safePadding = paddingInput.value.trim() || DEFAULTS.sidePadding;
-      localStorage.setItem(STORAGE_KEYS.columnCount, String(safeColumns));
-      localStorage.setItem(STORAGE_KEYS.sidePadding, safePadding);
-      applyDynamicStyle();
-      closePanel();
+  .utBReFvXjp-wrap .utBReFvXjp-column-navi[popover] {
+    position: fixed;
+    inset: 0 auto 0 0;
+    margin: 0;
+    padding: 12px 16px;
+    width: min(250px, 95vw);
+    height: 100%;
+    max-height: none;
+    box-sizing: border-box;
+    overflow: auto;
+    overscroll-behavior: contain;
+    background: white;
+    border: 0;
+    box-shadow: 4px 0 24px #0003;
+    transform: translateX(-105%);
+    transition: transform .22s ease, display .22s allow-discrete, overlay .22s allow-discrete;
+  }
+  .utBReFvXjp-wrap .utBReFvXjp-column-navi:popover-open {
+    display: block !important;
+    transform: translateX(0);
+  }
+  @starting-style {
+    .utBReFvXjp-wrap .utBReFvXjp-column-navi:popover-open { transform: translateX(-105%); }
+  }
+  #mbe-sidebar-close { position: sticky; top: 0; z-index: 2; }
+  @media (prefers-reduced-motion: reduce) {
+    .utBReFvXjp-wrap .utBReFvXjp-column-navi[popover] { transition: none; }
+  }
+`;
+  function mountSidebar() {
+    const sidebar = document.querySelector(".utBReFvXjp-wrap .utBReFvXjp-column-navi");
+    const breadcrumb = document.querySelector("#contents .breadcrumb");
+    if (!sidebar || !breadcrumb || document.getElementById("mbe-sidebar-toggle")) return;
+    sidebar.id || (sidebar.id = "mbe-sidebar");
+    sidebar.setAttribute("popover", "auto");
+    const toggle = document.createElement("button");
+    toggle.id = "mbe-sidebar-toggle";
+    toggle.type = "button";
+    toggle.setAttribute("popovertarget", sidebar.id);
+    toggle.innerHTML = '<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="1" y="2" width="14" height="12" rx="2"/><path d="M6 2v12"/></svg>Sidebar';
+    breadcrumb.prepend(toggle);
+    const close = document.createElement("button");
+    close.id = "mbe-sidebar-close";
+    close.type = "button";
+    close.textContent = "\xD7 Close sidebar";
+    close.setAttribute("popovertarget", sidebar.id);
+    close.setAttribute("popovertargetaction", "hide");
+    sidebar.prepend(close);
+    blinkUntilClicked(toggle, "mbe-sidebar-seen");
+  }
+  function blinkUntilClicked(toggle, key) {
+    try {
+      const seen = typeof GM_getValue === "function" ? GM_getValue(key, false) : localStorage.getItem(key);
+      if (seen) return;
+    } catch {
     }
-    function resetSettings() {
-      localStorage.removeItem(STORAGE_KEYS.columnCount);
-      localStorage.removeItem(STORAGE_KEYS.sidePadding);
-      applyDynamicStyle();
-      closePanel();
-    }
-    backdrop.addEventListener("click", closePanel);
-    closeBtn.addEventListener("click", closePanel);
-    saveBtn.addEventListener("click", saveSettings);
-    resetBtn.addEventListener("click", resetSettings);
-    panel.addEventListener("keydown", (event) => {
-      if (event.key === "Escape") closePanel();
-    });
-    columnsInput.focus();
-    columnsInput.select();
+    toggle.classList.add("mbe-unseen", "mbe-glow-on");
+    const timer = window.setInterval(() => {
+      toggle.classList.toggle("mbe-glow-on");
+    }, 700);
+    toggle.addEventListener("click", () => {
+      window.clearInterval(timer);
+      toggle.classList.remove("mbe-unseen", "mbe-glow-on");
+      try {
+        if (typeof GM_setValue === "function") GM_setValue(key, true);
+        else localStorage.setItem(key, "1");
+      } catch {
+      }
+    }, { once: true });
   }
-  function addControlButton() {
-    if (!document.body || document.getElementById(BUTTON_ID)) return;
+  var CSS2 = `
+  #${BUTTON}, #${PANEL} {
+    position: fixed !important;
+    left: 16px;
+    bottom: 16px;
+    z-index: 2147483647;
+    box-sizing: border-box;
+    background: white;
+    color: #24352a;
+    border: 1px solid #b6cbbb;
+    border-radius: 16px;
+    box-shadow: 0 3px 16px #152c2030;
+    font: 14px/1.4 system-ui, sans-serif;
+    padding: 10px 16px;
+  }
+  #${BUTTON} { padding: 10px; color: #176932; }
+  #${BUTTON} svg { display: block; }
+  #${BUTTON}, #${PANEL} button { cursor: pointer; }
+  #${BUTTON}:hover, #${PANEL} button:hover { background: #edf8ee; }
+  #${PANEL} {
+    bottom: 68px;
+    width: min(310px, 100vw - 32px);
+    max-height: calc(100vh - 84px);
+    overflow: auto;
+    padding: 16px;
+  }
+  #${PANEL}[hidden] { display: none !important; }
+  #${PANEL} div { display: flex; justify-content: space-between; align-items: center; }
+  #${PANEL} button { color: #176932; padding: 4px 8px; border: 0; background: transparent; font: inherit; }
+  #${PANEL} label { display: block; margin: 12px 0; }
+  #${PANEL} output { float: right; font-variant-numeric: tabular-nums; }
+  #${PANEL} input { width: 100%; display: block; margin: 6px 0; accent-color: #208643; }
+
+  #${PANEL} label:has(input[type=number]) { display: flex; align-items: center; justify-content: space-between; }
+  #${PANEL} input[type=number] { width: 76px; padding: 5px; border: 1px solid #b6cbbb; border-radius: 6px; font: inherit; }
+  ${GRID} {
+    display: grid !important;
+    grid-template-columns: var(--mbe-tracks) !important;
+    gap: ${GAP}px !important;
+    justify-content: center !important;
+    width: 100% !important;
+    max-width: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+  ${GRID}::before, ${GRID}::after, ${GRID} > li.item-list__placeholder { display: none !important; }
+  ${GRID} > li {
+    width: 100% !important;
+    max-width: none !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    box-sizing: border-box !important;
+    display: flex !important;
+    flex-direction: column !important;
+  }
+  ${GRID} > li :is(.item-image, .item-thumbnail, .item-meta),
+  ${GRID} > li .item-image .item-thumbnail img {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+  ${GRID} > li .item-image .item-thumbnail img {
+    height: auto !important;
+    object-fit: contain !important;
+  }
+`;
+  function apply(settings) {
+    const tracks = settings.columns ? `repeat(${settings.columns}, minmax(0, 1fr))` : `repeat(auto-fill, min(100%, ${settings.size}px))`;
+    injectStyle("search-columns-values", `
+    :root { --mbe-tracks: ${tracks}; --mbe-margin: ${settings.margin}px; }
+  `);
+  }
+  function mount(settings, key) {
+    const grid = document.querySelector(GRID);
+    if (!grid || document.getElementById(BUTTON)) return;
     const button = document.createElement("button");
-    button.id = BUTTON_ID;
     button.type = "button";
-    button.textContent = "Layout";
-    button.addEventListener("click", openPanel);
-    document.body.appendChild(button);
+    button.id = BUTTON;
+    blinkUntilClicked(button, "mbe-thumbnails-seen");
+    button.setAttribute("aria-controls", PANEL);
+    button.title = "Thumbnail settings";
+    button.setAttribute("aria-label", button.title);
+    button.innerHTML = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+    <rect x="2" y="2" width="8" height="8" rx="2"/><rect x="14" y="2" width="8" height="8" rx="2"/>
+    <rect x="2" y="14" width="8" height="8" rx="2"/><rect x="14" y="14" width="8" height="8" rx="2"/>
+  </svg>`;
+    const panel = document.createElement("section");
+    panel.id = PANEL;
+    panel.setAttribute("aria-label", "Thumbnail settings");
+    panel.innerHTML = `
+    <div><strong>Thumbnail settings</strong><button type="button" aria-label="Close">\xD7</button></div>
+    <label>Items per row<input type="number" name="columns" min="1" step="1" required></label>
+    ${FIELDS.map(([key2, label, min, max]) => `
+      <label>${label}<output></output>
+        <input type="range" name="${key2}" min="${min}" max="${max}" aria-label="${label}">
+      </label>`).join("")}
+    <div><span></span><button type="button">Reset</button></div>
+  `;
+    function toggle(open) {
+      panel.hidden = !open;
+      button.setAttribute("aria-expanded", String(open));
+      if (open) panel.querySelector("input").focus();
+    }
+    toggle(false);
+    button.onclick = () => toggle(panel.hidden);
+    const [close, reset] = panel.querySelectorAll("button");
+    close.onclick = () => {
+      toggle(false);
+      button.focus();
+    };
+    panel.onkeydown = (event) => {
+      if (event.key === "Escape") close.click();
+    };
+    const picker = panel.querySelector("[name=columns]");
+    const size = panel.querySelector("[name=size]");
+    function count() {
+      const width = grid.clientWidth;
+      const columns = settings.columns ?? Math.max(1, Math.floor((width + GAP) / (settings.size + GAP)));
+      if (picker.valueAsNumber !== columns) picker.value = columns;
+      const pixels = settings.columns && width ? Math.max(0, Math.round((width + GAP) / columns - GAP)) : settings.size;
+      size.value = pixels;
+      size.previousElementSibling.value = pixels + " px";
+      panel.querySelector("span").textContent = settings.columns ? "Fit to row" : "Automatic columns";
+    }
+    function render() {
+      for (const input of panel.querySelectorAll("input[type=range]")) {
+        input.value = settings[input.name];
+        input.previousElementSibling.value = input.value + " px";
+      }
+      count();
+    }
+    function update(next, save) {
+      settings = normalize(next);
+      apply(settings);
+      render();
+      if (!save) return;
+      try {
+        if (typeof GM_setValue === "function") GM_setValue(key, settings);
+        else localStorage.setItem(key, JSON.stringify(settings));
+      } catch (error) {
+        console.warn("Unable to save thumbnail settings", error);
+      }
+    }
+    panel.oninput = ({ target }) => {
+      if (!target.validity.valid) return;
+      const next = { ...settings, [target.name]: target.valueAsNumber };
+      if (target === size) delete next.columns;
+      update(next, true);
+    };
+    picker.onblur = count;
+    reset.onclick = () => update({}, true);
+    if (typeof GM_addValueChangeListener === "function") {
+      GM_addValueChangeListener(key, (_, old, next, remote) => {
+        if (remote) update(next, false);
+      });
+    } else {
+      window.addEventListener("storage", (event) => {
+        if (event.key === key) update(readSettings(key), false);
+      });
+    }
+    const body = document.body;
+    function restore() {
+      if (!body.isConnected) return;
+      if (!button.isConnected) body.append(button);
+      if (!panel.isConnected) body.append(panel);
+    }
+    restore();
+    new MutationObserver(restore).observe(document.body, { childList: true });
+    if (typeof ResizeObserver === "function") new ResizeObserver(count).observe(grid);
+    render();
   }
   var SearchColumnsModule = {
     id: "search-columns",
-    name: "Search Columns",
+    name: "Thumbnail settings",
     lifecycle: "document-start",
-    matches(context) {
-      return context.route === "melonbooks-search" || context.location.pathname.startsWith("/search/") || context.location.pathname.includes("search.php");
+    matches({ route, location }) {
+      return route === "melonbooks-search" || route === "melonbooks-circle" || route === "melonbooks-general" && location.pathname.startsWith("/maker/");
     },
-    init() {
-      injectStyle("search-columns-ui", UI_CSS);
-      injectStyle("search-filter-spacing", SEARCH_FILTER_CSS);
-      applyDynamicStyle();
-      if (document.body) {
-        addControlButton();
-      } else {
-        observeElements("body", addControlButton, { once: true });
-      }
+    init({ route, location }) {
+      const key = route === "melonbooks-general" && location.pathname.startsWith("/maker/") ? MAKER_KEY : KEY;
+      if (route === "melonbooks-search") injectStyle("search-filter-spacing", SEARCH_FILTER_CSS);
+      injectStyle("search-columns-dynamic", LISTING_LAYOUT);
+      injectStyle("listing-sidebar", SIDEBAR_CSS);
+      onDomReady(mountSidebar);
+      injectStyle("search-columns-ui", CSS2);
+      apply(normalize(readSettings(key)));
+      onDomReady(() => mount(normalize(readSettings(key)), key));
     }
   };
 
@@ -1961,14 +1971,14 @@
       const input = document.createElement("input");
       input.type = "checkbox";
       input.autocomplete = "off";
-      const apply = () => lists.forEach((list) => list.classList.toggle(key, input.checked));
+      const apply2 = () => lists.forEach((list) => list.classList.toggle(key, input.checked));
       try {
         input.checked = window.localStorage.getItem(key) === "true";
       } catch {
       }
-      apply();
+      apply2();
       input.addEventListener("change", () => {
-        apply();
+        apply2();
         try {
           window.localStorage.setItem(key, String(input.checked));
         } catch (error) {
